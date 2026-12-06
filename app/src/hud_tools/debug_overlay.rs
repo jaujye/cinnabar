@@ -48,6 +48,8 @@ use {
 const FRAME_TIMING_WINDOW: Duration = Duration::from_secs(1);
 /// Jetpack speed F3+J turns on, in blocks per tick (Horion's default of 1, 20 blocks per second).
 const JETPACK_SPEED: f32 = 1.0;
+/// Pressed alone during gameplay, toggles the jetpack.
+const JETPACK_KEY: KeyCode = KeyCode::KeyF;
 
 #[derive(Clone, Copy, Default)]
 struct FrameTiming {
@@ -63,6 +65,7 @@ pub(super) struct DebugOverlayState {
     chunk_border_geometry: Option<ChunkBorderGeometry>,
     visible: bool,
     show_chunk_borders: bool,
+    jetpack_toggle: bool,     // F was pressed during gameplay this frame.
     chord_used: bool,         // A chord ran since the debug key went down.
     restore_visibility: bool, // This frame's first chord undoes the debug key's own toggle.
     publication_present: bool,
@@ -112,7 +115,9 @@ pub(super) fn configure(app: &mut App) {
         Update,
         (
             collect_debug_chords.before(ClientFrameSet::RawInput),
-            apply_debug_chords.run_if(|state: Res<DebugOverlayState>| !state.chords.is_empty()),
+            apply_debug_chords.run_if(|state: Res<DebugOverlayState>| {
+                !state.chords.is_empty() || state.jetpack_toggle
+            }),
             publish_debug_overlay
                 .after(ClientFrameSet::UiPreparation)
                 .before(ClientFrameSet::UiPublication),
@@ -137,15 +142,29 @@ fn collect_debug_chords(
         .update(settings.as_ref().map(|(settings, _)| settings));
     // A focused text box keeps chord letters as typed text.
     let chords = if menu.is_some_and(client_shell::menu::MenuRuntime::is_remapping_key)
-        || ui.is_some_and(|ui| ui.text_entry_focused())
+        || ui.as_deref().is_some_and(|ui| ui.text_entry_focused())
     {
         bindings::DebugChords::default()
     } else {
         state.bindings.take_chords(&mut keys, mouse.as_deref())
     };
+    // F alone toggles the jetpack in gameplay; menus, inventories and text boxes keep it.
+    let in_gameplay = !menu.is_some_and(client_shell::menu::MenuRuntime::is_visible)
+        && !ui
+            .as_deref()
+            .is_some_and(|ui| ui.text_entry_focused() || ui.inventory_open());
+    state.jetpack_toggle = in_gameplay
+        && !state.bindings.is_down(&keys, mouse.as_deref())
+        && keys.clear_just_pressed(JETPACK_KEY);
     // Gameplay ignores a chord key until its release, so F3+A and F3+D do not strafe.
     if let Some(mut semantic) = semantic {
-        for usage in chords.iter().filter_map(|(_, key)| keyboard_usage(key)) {
+        let jetpack = state.jetpack_toggle.then_some(JETPACK_KEY);
+        for usage in chords
+            .iter()
+            .map(|(_, key)| key)
+            .chain(jetpack)
+            .filter_map(keyboard_usage)
+        {
             semantic.consume_control(semantic_input::PhysicalControl::KeyboardUsage(usage));
         }
     }
@@ -165,6 +184,23 @@ fn apply_debug_chords(
 ) {
     let now = u64::try_from(time.elapsed().as_millis()).unwrap_or(u64::MAX);
     let chords = state.chords;
+    if std::mem::take(&mut state.jetpack_toggle) {
+        let line = match physics.as_deref_mut() {
+            Some(physics) => {
+                let speed = physics.jetpack().is_none().then_some(JETPACK_SPEED);
+                physics.set_jetpack(speed);
+                if speed.is_some() {
+                    "[Debug] Jetpack: on"
+                } else {
+                    "[Debug] Jetpack: off"
+                }
+            }
+            None => "[Debug] Cannot toggle jetpack: no local physics",
+        };
+        if let Some(ui) = ui.as_deref_mut() {
+            ui.push_local_chat_line(Arc::from(line), now);
+        }
+    }
     for (chord, _) in chords.iter() {
         let line: Arc<str> = match chord {
             bindings::DebugChord::ChunkBorders => {
@@ -182,18 +218,6 @@ fn apply_debug_chords(
                     "[Debug] Reloading all chunks"
                 }
                 None => "[Debug] Cannot reload chunks: no world is loaded",
-            }),
-            bindings::DebugChord::Jetpack => Arc::from(match physics.as_deref_mut() {
-                Some(physics) => {
-                    let speed = physics.jetpack().is_none().then_some(JETPACK_SPEED);
-                    physics.set_jetpack(speed);
-                    if speed.is_some() {
-                        "[Debug] Jetpack: on"
-                    } else {
-                        "[Debug] Jetpack: off"
-                    }
-                }
-                None => "[Debug] Cannot toggle jetpack: no local physics",
             }),
             bindings::DebugChord::ClearChat => {
                 if let Some(ui) = ui.as_deref_mut() {

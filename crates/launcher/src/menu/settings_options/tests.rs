@@ -9,10 +9,7 @@ fn interactive_sharing_preserves_active_late_defaults_across_reset_and_reload() 
         .iter()
         .position(|(action, _)| *action == semantic_input::Action::Hotbar1)
         .unwrap();
-    for action in [
-        semantic_input::Action::Freelook,
-        semantic_input::Action::InteractWithToast,
-    ] {
+    for action in [semantic_input::Action::InteractWithToast] {
         let row = KEY_BINDINGS
             .iter()
             .position(|(candidate, _)| *candidate == action)
@@ -130,16 +127,13 @@ fn existing_f_binding_survives_freelook_default() {
 }
 
 #[test]
-fn freelook_defaults_to_f_and_remaps_to_mouse_across_reload() {
+fn freelook_defaults_unbound_and_remaps_to_mouse_across_reload() {
     let mut settings = SettingsOptions::default();
     let row = KEY_BINDINGS
         .iter()
         .position(|(action, _)| *action == semantic_input::Action::Freelook)
         .unwrap();
-    assert_eq!(
-        settings.key_control(row),
-        Some(PhysicalControl::KeyboardUsage(0x09))
-    );
+    assert_eq!(settings.key_control(row), None);
     assert!(settings.remap(row, PhysicalControl::MouseButton(4)));
     let loaded = SettingsOptions::decode(&serde_json::to_vec(&settings).unwrap()).unwrap();
     let controls = loaded.controls().unwrap();

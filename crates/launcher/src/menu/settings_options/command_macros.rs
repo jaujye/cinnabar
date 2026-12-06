@@ -195,10 +195,7 @@ mod tests {
 
     #[test]
     fn command_macro_keeps_unmodified_late_defaults() {
-        for action in [
-            semantic_input::Action::Freelook,
-            semantic_input::Action::InteractWithToast,
-        ] {
+        for action in [semantic_input::Action::InteractWithToast] {
             let defaults = SettingsOptions::default().controls().unwrap();
             let binding = defaults
                 .bindings()

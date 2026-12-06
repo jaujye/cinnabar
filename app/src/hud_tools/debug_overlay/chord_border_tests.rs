@@ -210,13 +210,7 @@ fn remap_debug_key(app: &mut App, key: KeyCode) {
 
 #[test]
 fn debug_modifier_remapped_to_a_suffix_still_toggles_overlay() {
-    for key in [
-        KeyCode::KeyG,
-        KeyCode::KeyJ,
-        KeyCode::KeyA,
-        KeyCode::KeyD,
-        KeyCode::KeyQ,
-    ] {
+    for key in [KeyCode::KeyG, KeyCode::KeyA, KeyCode::KeyD, KeyCode::KeyQ] {
         let mut app = overlay_app();
         remap_debug_key(&mut app, key);
         app.world_mut()
@@ -501,9 +495,9 @@ fn chunk_borders_cover_the_active_dimensions_admitted_height_range() {
     }
 }
 
-/// F3+J toggles the local jetpack and confirms each change in chat.
+/// F alone toggles the local jetpack and confirms each change in chat.
 #[test]
-fn jetpack_chord_toggles_local_physics() {
+fn f_key_toggles_local_jetpack() {
     let mut app = overlay_app();
     app.init_resource::<LocalPhysicsController>();
     for expected in [Some(JETPACK_SPEED), None] {
@@ -511,8 +505,7 @@ fn jetpack_chord_toggles_local_physics() {
             let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
             keys.release_all();
             keys.clear();
-            keys.press(KeyCode::F3);
-            keys.press(KeyCode::KeyJ);
+            keys.press(KeyCode::KeyF);
         }
         app.update();
         assert_eq!(

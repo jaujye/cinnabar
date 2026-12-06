@@ -7,41 +7,47 @@ const KEY_G: PhysicalControl = PhysicalControl::KeyboardUsage(0x0a);
 #[test]
 fn action_key_edits_apply_like_controls_and_repeat_as_no_ops() {
     let mut settings = SettingsOptions::default();
-    let default = settings.named_key_control(BindingId::Freelook);
+    let default = settings.named_key_control(BindingId::PlayerList);
     assert_eq!(
-        settings.change_action_key(Action::Freelook, KeyBindingChange::Assign(default.unwrap())),
+        settings.change_action_key(
+            Action::PlayerList,
+            KeyBindingChange::Assign(default.unwrap())
+        ),
         Ok(true)
     );
     assert_eq!(
-        settings.change_action_key(Action::Freelook, KeyBindingChange::Assign(default.unwrap())),
+        settings.change_action_key(
+            Action::PlayerList,
+            KeyBindingChange::Assign(default.unwrap())
+        ),
         Ok(false)
     );
     assert_eq!(
-        settings.change_action_key(Action::Freelook, KeyBindingChange::Assign(KEY_G)),
+        settings.change_action_key(Action::PlayerList, KeyBindingChange::Assign(KEY_G)),
         Ok(true)
     );
     assert_eq!(
-        settings.change_action_key(Action::Freelook, KeyBindingChange::Assign(KEY_G)),
+        settings.change_action_key(Action::PlayerList, KeyBindingChange::Assign(KEY_G)),
         Ok(false)
     );
     let loaded = SettingsOptions::decode(&serde_json::to_vec(&settings).unwrap()).unwrap();
-    assert_eq!(loaded.named_key_control(BindingId::Freelook), Some(KEY_G));
+    assert_eq!(loaded.named_key_control(BindingId::PlayerList), Some(KEY_G));
     assert_eq!(
-        settings.change_action_key(Action::Freelook, KeyBindingChange::Unbind),
+        settings.change_action_key(Action::PlayerList, KeyBindingChange::Unbind),
         Ok(true)
     );
-    assert_eq!(settings.named_key_control(BindingId::Freelook), None);
+    assert_eq!(settings.named_key_control(BindingId::PlayerList), None);
     assert_eq!(
-        settings.change_action_key(Action::Freelook, KeyBindingChange::Unbind),
+        settings.change_action_key(Action::PlayerList, KeyBindingChange::Unbind),
         Ok(false)
     );
     assert_eq!(
-        settings.change_action_key(Action::Freelook, KeyBindingChange::Reset),
+        settings.change_action_key(Action::PlayerList, KeyBindingChange::Reset),
         Ok(true)
     );
-    assert_eq!(settings.named_key_control(BindingId::Freelook), default);
+    assert_eq!(settings.named_key_control(BindingId::PlayerList), default);
     assert_eq!(
-        settings.change_action_key(Action::Freelook, KeyBindingChange::Reset),
+        settings.change_action_key(Action::PlayerList, KeyBindingChange::Reset),
         Ok(false)
     );
 }
