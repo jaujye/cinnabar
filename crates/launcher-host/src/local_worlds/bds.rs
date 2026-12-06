@@ -369,6 +369,17 @@ pub(crate) fn server_properties(
         ("enable-lan-visibility", lan_visible.to_string()),
         ("texturepack-required", "false".to_owned()),
         ("content-log-file-enabled", "false".to_owned()),
+        // Jetpack fork: the local world trusts the client's position instead of rubber-banding
+        // movement vanilla physics cannot produce.
+        ("correct-player-movement", "false".to_owned()),
+        ("server-authoritative-movement-strict", "false".to_owned()),
+        ("player-movement-score-threshold", "1000000".to_owned()),
+        ("player-movement-distance-threshold", "1000000".to_owned()),
+        (
+            "player-movement-duration-threshold-in-ms",
+            "1000000".to_owned(),
+        ),
+        ("player-position-acceptance-threshold", "1000000".to_owned()),
     ] {
         let _ = writeln!(properties, "{key}={value}");
     }

@@ -40,6 +40,9 @@ fn server_properties_configure_local_play() {
         "transport=nethernet\n",
         "server-ip=127.0.0.1\n",
         "enable-lan-visibility=false\n",
+        "correct-player-movement=false\n",
+        "server-authoritative-movement-strict=false\n",
+        "player-position-acceptance-threshold=1000000\n",
     ] {
         assert!(
             properties.contains(expected),
