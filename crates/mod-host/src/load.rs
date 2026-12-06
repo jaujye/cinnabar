@@ -156,6 +156,7 @@ impl ModHost {
         let assets = ComponentAssets::read(bytes)?;
         grants.validate()?;
         let path = &source.settings_anchor();
+        crate::user_files::anchor(path);
         let compiled = crate::compiled::CompiledComponent::get(&source, bytes, &assets.executable)?;
         let settings_writer = if grants.settings {
             Some(settings::SettingsWriter::prepare(path).context("start mod settings writer")?)

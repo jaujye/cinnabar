@@ -46,6 +46,7 @@ mod screens;
 pub mod server;
 mod settings;
 mod terrain;
+pub mod user_files;
 pub use settings::{SettingsSnapshot, settings_companion};
 
 pub use packet_mod::NativeFrame;

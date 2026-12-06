@@ -642,6 +642,9 @@ impl super::cinnabar::world_draw::assets::Host for State {
         if let Err(error) = self.drawing_allowed()? {
             return Ok(Err(error));
         }
+        if let Some(bytes) = self.user_file(&path) {
+            return Ok(Ok(bytes.len() as u64));
+        }
         Ok(self
             .asset_files
             .get(&path)
@@ -664,7 +667,8 @@ impl super::cinnabar::world_draw::assets::Host for State {
         if let Err(error) = self.drawing_allowed()? {
             return Ok(Err(error));
         }
-        let Some(bytes) = self.asset_files.get(&path) else {
+        let user = self.user_file(&path);
+        let Some(bytes) = user.as_ref().or_else(|| self.asset_files.get(&path)) else {
             return Ok(Err(convert_error(domain::DrawError {
                 code: domain::ErrorCode::Denied,
                 detail: "unowned drawing asset",
@@ -696,7 +700,8 @@ impl super::cinnabar::world_draw::assets::Host for State {
         if let Err(error) = self.drawing_allowed()? {
             return Ok(Err(error));
         }
-        let Some(bytes) = self.asset_files.get(&path) else {
+        let user = self.user_file(&path);
+        let Some(bytes) = user.as_ref().or_else(|| self.asset_files.get(&path)) else {
             return Ok(Err(convert_error(domain::DrawError {
                 code: domain::ErrorCode::Denied,
                 detail: "unowned drawing asset",
@@ -706,5 +711,15 @@ impl super::cinnabar::world_draw::assets::Host for State {
             return Ok(Err(convert_error(error)));
         }
         Ok(Ok(bytes.clone()))
+    }
+}
+
+impl State {
+    /// A player file under `schematics/`, unless the package itself owns that path.
+    fn user_file(&self, path: &str) -> Option<Vec<u8>> {
+        if self.asset_files.contains_key(path) {
+            return None;
+        }
+        crate::user_files::read(path)
     }
 }
