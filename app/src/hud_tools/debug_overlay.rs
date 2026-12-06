@@ -46,6 +46,8 @@ use {
 
 /// Publish frame statistics once per second, independently of render frequency.
 const FRAME_TIMING_WINDOW: Duration = Duration::from_secs(1);
+/// Jetpack speed F3+J turns on, in blocks per tick (Horion's default of 1, 20 blocks per second).
+const JETPACK_SPEED: f32 = 1.0;
 
 #[derive(Clone, Copy, Default)]
 struct FrameTiming {
@@ -159,6 +161,7 @@ fn apply_debug_chords(
     mut state: ResMut<DebugOverlayState>,
     mut client_world: ResMut<ClientWorld>,
     mut ui: Option<ResMut<client_shell::ui_resources::UiRuntimeResource>>,
+    mut physics: Option<ResMut<LocalPhysicsController>>,
 ) {
     let now = u64::try_from(time.elapsed().as_millis()).unwrap_or(u64::MAX);
     let chords = state.chords;
@@ -179,6 +182,18 @@ fn apply_debug_chords(
                     "[Debug] Reloading all chunks"
                 }
                 None => "[Debug] Cannot reload chunks: no world is loaded",
+            }),
+            bindings::DebugChord::Jetpack => Arc::from(match physics.as_deref_mut() {
+                Some(physics) => {
+                    let speed = physics.jetpack().is_none().then_some(JETPACK_SPEED);
+                    physics.set_jetpack(speed);
+                    if speed.is_some() {
+                        "[Debug] Jetpack: on"
+                    } else {
+                        "[Debug] Jetpack: off"
+                    }
+                }
+                None => "[Debug] Cannot toggle jetpack: no local physics",
             }),
             bindings::DebugChord::ClearChat => {
                 if let Some(ui) = ui.as_deref_mut() {

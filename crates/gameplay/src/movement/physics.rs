@@ -326,6 +326,8 @@ pub struct LocalPhysicsController {
     pub(super) prediction_sync: super::prediction_sync::PredictionSyncCountdown,
     /// The steered boat's prediction.
     vehicle: super::vehicle::VehiclePrediction,
+    /// Non-vanilla jetpack speed in blocks per tick, applied to every tick while set.
+    jetpack: Option<f32>,
 }
 
 impl Default for LocalPhysicsController {
@@ -379,6 +381,7 @@ impl Default for LocalPhysicsController {
             dimension_waiting: false,
             prediction_sync: Default::default(),
             vehicle: Default::default(),
+            jetpack: None,
         }
     }
 }
@@ -397,6 +400,18 @@ impl LocalPhysicsController {
     /// Sizes the retained window from StartGame `RewindHistorySize` as vanilla's
     /// entity initializer does: its low 16 bits, zero as one, capped at 1000.
     /// Takes effect at the next reanchor.
+    /// Sets or clears the jetpack speed for later ticks, clamped to the simulator limit.
+    pub fn set_jetpack(&mut self, speed: Option<f32>) {
+        self.jetpack = speed
+            .filter(|speed| speed.is_finite())
+            .map(|speed| speed.clamp(0.0, sim::MAX_JETPACK_SPEED as f32));
+    }
+
+    #[must_use]
+    pub const fn jetpack(&self) -> Option<f32> {
+        self.jetpack
+    }
+
     pub fn set_rewind_history_size(&mut self, size: i32) {
         self.history_capacity = usize::from((size as u16).clamp(1, MAX_REWIND_HISTORY_SIZE));
     }

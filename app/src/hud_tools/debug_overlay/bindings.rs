@@ -14,11 +14,12 @@ pub(super) enum DebugChord {
     ReloadChunks,
     ClearChat,
     ChunkBorders,
+    Jetpack,
     Help,
 }
 
 /// Each chord's suffix key and help text, in help order; detection and help both read it.
-const CHORDS: [(DebugChord, KeyCode, &str); 4] = [
+const CHORDS: [(DebugChord, KeyCode, &str); 5] = [
     (DebugChord::ReloadChunks, KeyCode::KeyA, "Reload chunks"),
     (DebugChord::ClearChat, KeyCode::KeyD, "Clear chat"),
     (
@@ -26,6 +27,7 @@ const CHORDS: [(DebugChord, KeyCode, &str); 4] = [
         KeyCode::KeyG,
         "Show chunk borders",
     ),
+    (DebugChord::Jetpack, KeyCode::KeyJ, "Toggle jetpack"),
     (DebugChord::Help, KeyCode::KeyQ, "Show this help list"),
 ];
 

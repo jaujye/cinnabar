@@ -156,6 +156,7 @@ include!("integration_tests/simulation.rs");
 include!("integration_tests/vector_carriers.rs");
 include!("integration_tests/timeline.rs");
 include!("integration_tests/frame_speed.rs");
+include!("integration_tests/jetpack.rs");
 mod mod_sprint_controls;
 mod sample_time;
 mod sprint_hold;

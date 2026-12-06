@@ -113,6 +113,10 @@ pub struct MovementInput {
     /// so the glide input pushes it upward before this tick's travel.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub glide_ascent: bool,
+    /// Jetpack speed in blocks per tick: travel velocity becomes the look direction at this
+    /// speed, collision still applies. Retained per tick so correction replay matches.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jetpack: Option<f64>,
 }
 
 impl MovementInput {
@@ -192,6 +196,11 @@ pub(super) fn validate(input: MovementInput) -> Result<(), SimulationError> {
         .any(|value| !value.is_finite())
         || input.fly_speed.is_some_and(|value| value < 0.0)
     {
+        return Err(SimulationError::InvalidMovementSpeed);
+    }
+    if input.jetpack.is_some_and(|speed| {
+        !speed.is_finite() || !(0.0..=super::jetpack::MAX_SPEED).contains(&speed)
+    }) {
         return Err(SimulationError::InvalidMovementSpeed);
     }
     Ok(())

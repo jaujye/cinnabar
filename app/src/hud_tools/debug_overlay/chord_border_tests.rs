@@ -210,7 +210,13 @@ fn remap_debug_key(app: &mut App, key: KeyCode) {
 
 #[test]
 fn debug_modifier_remapped_to_a_suffix_still_toggles_overlay() {
-    for key in [KeyCode::KeyG, KeyCode::KeyA, KeyCode::KeyD, KeyCode::KeyQ] {
+    for key in [
+        KeyCode::KeyG,
+        KeyCode::KeyJ,
+        KeyCode::KeyA,
+        KeyCode::KeyD,
+        KeyCode::KeyQ,
+    ] {
         let mut app = overlay_app();
         remap_debug_key(&mut app, key);
         app.world_mut()
@@ -492,5 +498,36 @@ fn chunk_borders_cover_the_active_dimensions_admitted_height_range() {
                 "missing grid at {y}"
             );
         }
+    }
+}
+
+/// F3+J toggles the local jetpack and confirms each change in chat.
+#[test]
+fn jetpack_chord_toggles_local_physics() {
+    let mut app = overlay_app();
+    app.init_resource::<LocalPhysicsController>();
+    for expected in [Some(JETPACK_SPEED), None] {
+        {
+            let mut keys = app.world_mut().resource_mut::<ButtonInput<KeyCode>>();
+            keys.release_all();
+            keys.clear();
+            keys.press(KeyCode::F3);
+            keys.press(KeyCode::KeyJ);
+        }
+        app.update();
+        assert_eq!(
+            app.world().resource::<LocalPhysicsController>().jetpack(),
+            expected
+        );
+        let status = if expected.is_some() { "on" } else { "off" };
+        assert!(
+            app.world()
+                .resource::<UiRuntimeResource>()
+                .chat()
+                .messages()
+                .iter()
+                .any(|line| line.message.as_ref() == format!("[Debug] Jetpack: {status}")),
+            "missing {status} confirmation"
+        );
     }
 }

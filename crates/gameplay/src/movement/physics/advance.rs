@@ -213,6 +213,8 @@ impl LocalPhysicsController {
                 }
                 Err(error) => mode_error = Some(error),
             }
+            // Retained in the input so correction replay predicts the same jetpack ticks.
+            input.jetpack = self.jetpack.map(f64::from);
             input.horizontal_pose = self.modes.pose_flags().horizontal();
             input.swim_pose_active = Some(self.modes.pose_flags().swim_pose());
             if input.mode == sim::MovementMode::Riding {

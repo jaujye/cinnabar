@@ -26,6 +26,7 @@ pub use prediction::{MotionOverlay, PredictionError, PredictionHistory, ReplayRe
 pub use simulator::{
     AxisCollisions, BoatBody, BoatBuoyancy, BoatFloat, BoatPaddles, BoatState, BoatTick,
     ControlledTickResult, DEFAULT_MOVEMENT_SPEED, JUMP_DELAY_TICKS, MAX_BLOCK_SAMPLES_PER_TICK,
+    MAX_JETPACK_SPEED,
     MAX_SAFE_LIQUID_VELOCITY, MovementEffects, MovementEnvironment, MovementInput, MovementMode,
     NORMAL_GRAVITY, PlayerState, ProcessedControls, RiptideLaunch, SNEAKING_HEIGHT_CHANGE_VERSION,
     SPRINT_SPEED_MULTIPLIER, SimulationError, Simulator, SneakProfile, TickResult, VerticalPhysics,

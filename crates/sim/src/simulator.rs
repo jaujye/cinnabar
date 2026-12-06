@@ -8,6 +8,7 @@ mod flight;
 mod immobile;
 mod input;
 mod inside;
+mod jetpack;
 mod mode;
 #[cfg(test)]
 mod numeric_tests;
@@ -37,6 +38,7 @@ pub use controls::{ControlledTickResult, ProcessedControls};
 pub use effects::{MovementEffects, VerticalPhysics};
 pub use environment::MAX_BLOCK_SAMPLES_PER_TICK;
 pub use input::MovementInput;
+pub use jetpack::MAX_SPEED as MAX_JETPACK_SPEED;
 pub use mode::{MovementMode, SNEAKING_HEIGHT_CHANGE_VERSION, SneakProfile, pose_fits};
 pub use state::{AxisCollisions, MovementEnvironment, PlayerState, SimulationError, TickResult};
 pub use water::{sample_actor_liquid_submersion, sample_liquid_submersion, sample_water_head};
@@ -367,9 +369,12 @@ impl Simulator {
         // independent of the retained swimming pose on a dry low ceiling.
         // Water and lava travel also take precedence over gliding.
         let liquid = sampled.movement.in_water || sampled.movement.in_lava;
-        if matches!(input.mode, MovementMode::Flying | MovementMode::Riding)
-            || (input.mode == MovementMode::Gliding && !liquid)
-            || (input.mode == MovementMode::Swimming && sampled.movement.in_water)
+        // A jetpack owns travel in every mode except riding, where the mount moves the player.
+        let jetpack = input.jetpack.is_some() && input.mode != MovementMode::Riding;
+        if !jetpack
+            && (matches!(input.mode, MovementMode::Flying | MovementMode::Riding)
+                || (input.mode == MovementMode::Gliding && !liquid)
+                || (input.mode == MovementMode::Swimming && sampled.movement.in_water))
         {
             return travel::tick_mode(
                 next,
@@ -441,6 +446,9 @@ impl Simulator {
         let stuck = inside::stuck_multiplier(&sampled, &input);
         if let Some(multiplier) = stuck {
             inside::slow_request(&mut next.velocity, multiplier);
+        }
+        if jetpack {
+            jetpack::apply(&mut next.velocity, &mut next.fall_distance, &input);
         }
         let mut identity = sampled.identity.clone();
         let height = next.hitbox_height(input);
