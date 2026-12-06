@@ -133,6 +133,7 @@ fn collect_debug_chords(
     menu: Option<Res<client_shell::menu::MenuRuntime>>,
     ui: Option<Res<client_shell::ui_resources::UiRuntimeResource>>,
     semantic: Option<ResMut<crate::semantic_controls::SemanticInputRuntime>>,
+    bridge: Option<Res<crate::horion_bridge::HorionBridge>>,
     mut state: ResMut<DebugOverlayState>,
 ) {
     let menu = menu.as_deref();
@@ -148,8 +149,11 @@ fn collect_debug_chords(
     } else {
         state.bindings.take_chords(&mut keys, mouse.as_deref())
     };
-    // F alone toggles the jetpack in gameplay; menus, inventories and text boxes keep it.
-    let in_gameplay = !menu.is_some_and(client_shell::menu::MenuRuntime::is_visible)
+    // F alone toggles the jetpack in gameplay; menus, inventories and text boxes keep it. While
+    // the HorionRS mod owns the jetpack, its own keybind toggles it and F is an ordinary key.
+    let mod_owns_jetpack = bridge.is_some_and(|bridge| bridge.owns_jetpack());
+    let in_gameplay = !mod_owns_jetpack
+        && !menu.is_some_and(client_shell::menu::MenuRuntime::is_visible)
         && !ui
             .as_deref()
             .is_some_and(|ui| ui.text_entry_focused() || ui.inventory_open());

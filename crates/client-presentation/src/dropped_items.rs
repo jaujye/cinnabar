@@ -86,6 +86,7 @@ pub(super) struct DroppedItemPublisher<'w, 's> {
     scratch: Local<'s, PublishScratch>,
     device: Option<Res<'w, bevy::render::renderer::RenderDevice>>,
     cameras: PublicationCameras<'w, 's>,
+    filter: Option<Res<'w, crate::render_filter::RenderFilter>>,
 }
 
 /// Frame-local buffers kept between publications; every field is cleared before it is filled,
@@ -653,6 +654,13 @@ impl DroppedItemPublisher<'_, '_> {
             .as_ref()
             .and_then(|scene| scene.0.held_models());
         stream.authority().dropped_items_into(partial_tick, dropped);
+        if self
+            .filter
+            .as_deref()
+            .is_some_and(|filter| filter.hide_dropped_items)
+        {
+            dropped.clear();
+        }
         let mut dial_models = dials::DialModels::default();
         let budget = match self.device.as_ref() {
             Some(device) => cached_device_budget(

@@ -77,10 +77,18 @@ pub fn publish_actor_render_frame(
     mut frame: ResMut<ActorRenderFrame>,
     witness: Res<ActorRuntimeWitness>,
     profiler: Option<Res<render_scene::RuntimeStageProfiler>>,
+    filter: Option<Res<crate::render_filter::RenderFilter>>,
 ) {
     let Some(mut prepared) = prepared.0.take() else {
         return;
     };
+    if filter.is_some_and(|filter| filter.hide_actors) {
+        crate::render_filter::retain_local_actor(
+            &mut prepared.batch.submissions,
+            prepared.session_id,
+            prepared.witness.expected_runtime_id,
+        );
+    }
     let _publication = profiler
         .as_deref()
         .map(|profiler| profiler.time(render_scene::RuntimeStage::ActorPublication));

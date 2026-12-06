@@ -20,8 +20,13 @@ pub(crate) fn configure(app: &mut App) {
 fn publish(
     world: Option<Res<ClientWorld>>,
     player: Option<Res<PlayerRuntime>>,
+    bridge: Option<Res<crate::horion_bridge::HorionBridge>>,
     mut layers: ResMut<TerrainMarkerLayers>,
 ) {
+    use crate::horion_bridge::MarkerOverride;
+    // The HorionRS Render module may hide the barrier and light layers or always show them.
+    let markers = bridge.map_or(MarkerOverride::Native, |bridge| bridge.markers);
+    let barrier_and_light = TerrainMarker::Barrier.layer() | TerrainMarker::Light.layer();
     let shown = world
         .as_deref()
         .and_then(|world| world.stream.as_ref())
@@ -43,6 +48,12 @@ fn publish(
                 .and_then(|block| TerrainMarker::from_variant(block.kind(), block.variant()));
             shown_layers(player.facts.player_game_mode(), held)
         });
+    let shown = match markers {
+        MarkerOverride::Native => shown,
+        MarkerOverride::Hidden => shown & !barrier_and_light,
+        MarkerOverride::Always if world.is_some() => shown | barrier_and_light,
+        MarkerOverride::Always => shown,
+    };
     if layers.0 != shown {
         layers.0 = shown;
     }

@@ -640,6 +640,7 @@ fn drive_particles(
     frame_time: (
         Res<Time>,
         Option<Res<client_presentation::actor_publication::ActorFramePartialTick>>,
+        Option<Res<client_presentation::render_filter::RenderFilter>>,
     ),
     mut inbox: ResMut<ParticleInbox>,
     mut system: ResMut<ParticleSimulation>,
@@ -669,7 +670,8 @@ fn drive_particles(
         movement,
     ): ParticleFrameContext<'_, '_>,
 ) {
-    let (time, actor_alpha) = frame_time;
+    let (time, actor_alpha, render_filter) = frame_time;
+    let hide_particles = render_filter.is_some_and(|filter| filter.hide_particles);
     // Timed inside the system: a span around it would also count systems ordered in between.
     let _timer = profiler
         .as_deref()
@@ -834,14 +836,16 @@ fn drive_particles(
         time.delta_secs(),
         &view,
         &world,
+        // A hidden category culls every particle; the simulation and atlas keep running.
         |low, high| {
-            cave.hides_box(
-                camera,
-                generation,
-                |key| stream.has_sub_chunk_connectivity(key),
-                low,
-                high,
-            )
+            hide_particles
+                || cave.hides_box(
+                    camera,
+                    generation,
+                    |key| stream.has_sub_chunk_connectivity(key),
+                    low,
+                    high,
+                )
         },
     );
     cosmetics.retire_hidden(

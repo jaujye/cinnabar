@@ -309,6 +309,7 @@ pub(crate) fn update_block_entity_scene(
     mut placements: ResMut<render_scene::StaticItemPlacementsResource>,
     profiler: Option<Res<render_scene::RuntimeStageProfiler>>,
     cave: Option<Res<CaveVisibilityCache>>,
+    filter: Option<Res<client_presentation::render_filter::RenderFilter>>,
 ) {
     let camera = camera.single().ok();
     if !scene.has_assets() {
@@ -686,6 +687,10 @@ pub(crate) fn update_block_entity_scene(
         submitted = submissions.len()
     )
     .entered();
+    if filter.is_some_and(|filter| filter.hide_block_entities) {
+        // Empty input only: the scene keeps its atlases and models for when this turns off.
+        submissions.clear();
+    }
     render_scene::BlockEntityFrameResource::publish(
         &mut frame,
         scene.update(clock, &cracks, &submissions),
