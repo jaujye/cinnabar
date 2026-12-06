@@ -190,12 +190,12 @@ fn apply_debug_chords(
                 let speed = physics.jetpack().is_none().then_some(JETPACK_SPEED);
                 physics.set_jetpack(speed);
                 if speed.is_some() {
-                    "[Debug] Jetpack: on"
+                    "[除錯] 噴射背包：開啟"
                 } else {
-                    "[Debug] Jetpack: off"
+                    "[除錯] 噴射背包：關閉"
                 }
             }
-            None => "[Debug] Cannot toggle jetpack: no local physics",
+            None => "[除錯] 無法切換噴射背包：沒有本機物理",
         };
         if let Some(ui) = ui.as_deref_mut() {
             ui.push_local_chat_line(Arc::from(line), now);

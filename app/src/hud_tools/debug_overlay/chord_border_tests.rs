@@ -512,14 +512,18 @@ fn f_key_toggles_local_jetpack() {
             app.world().resource::<LocalPhysicsController>().jetpack(),
             expected
         );
-        let status = if expected.is_some() { "on" } else { "off" };
+        let status = if expected.is_some() {
+            "開啟"
+        } else {
+            "關閉"
+        };
         assert!(
             app.world()
                 .resource::<UiRuntimeResource>()
                 .chat()
                 .messages()
                 .iter()
-                .any(|line| line.message.as_ref() == format!("[Debug] Jetpack: {status}")),
+                .any(|line| line.message.as_ref() == format!("[除錯] 噴射背包：{status}")),
             "missing {status} confirmation"
         );
     }

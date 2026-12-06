@@ -39,6 +39,7 @@ impl MenuRuntime {
         self.language_pending = false;
         let language = assets::carriers::startup::active_language(self.settings_options.language());
         pack_runtime::pack_language::set_active_language(&language);
+        assets::zh_tw::set_active_language(&language);
         let catalog = assets::carriers::startup::load_optional_language(
             &self.language_asset_path,
             &language,

@@ -16,9 +16,11 @@ pub(super) fn word(key: &str, language: Option<&str>, translate: Translate<'_>) 
 
 /// Returns built-in text only when the selected locale belongs to its language.
 pub(super) fn locale_text(key: &str, language: Option<&str>) -> Option<&'static str> {
-    language
-        .filter(|language| language.starts_with("fr"))
-        .and_then(|_| french_text(key))
+    match language {
+        Some(language) if language.starts_with("fr") => french_text(key),
+        Some("zh_TW") => super::localization_zh_tw::chinese_text(key),
+        _ => None,
+    }
 }
 
 /// Returns built-in French settings text for supported localization keys.

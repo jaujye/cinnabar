@@ -72,6 +72,7 @@ pub mod vanilla_pack;
 mod vanilla_refs;
 pub mod vocabulary;
 pub mod weather_textures;
+pub mod zh_tw;
 pub use actor::{
     ActorArtworkBinding, ActorMultitextureSources, ActorPageSharing, ActorPoseMode, ActorTexture,
     MAX_ACTOR_BINDINGS, MAX_ACTOR_CARRIER_BYTES, MAX_ACTOR_PIXEL_BYTES, MAX_ACTOR_TEXTURE_SIDE,

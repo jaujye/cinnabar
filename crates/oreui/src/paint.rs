@@ -493,6 +493,8 @@ impl<'a> Canvas<'a> {
             style.face.name(),
             self.r(style.size) * self.metrics.dpi_scale.get(),
         );
+        // Hard-coded English menu text follows a zh_TW selection.
+        let value: &'t str = assets::zh_tw::translate(value).unwrap_or(value);
         let mut request = self.metrics.request(value, width_64, font);
         if let Some(source) = font.line_metrics() {
             request.wrap.snap_glyphs_to_device_pixels =
