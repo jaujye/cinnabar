@@ -63,6 +63,7 @@ mod session_cleanup_tests;
 mod shader_pack_inputs;
 mod survival_mining;
 mod horion_bridge;
+mod horion_save;
 mod terrain_markers;
 #[cfg(not(target_arch = "wasm32"))]
 mod thread_budget;

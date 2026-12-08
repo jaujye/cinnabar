@@ -94,6 +94,7 @@ pub(crate) fn configure_world(app: &mut App) {
     configure_actor_render_systems(app);
     interaction::configure(app);
     crate::horion_bridge::configure(app);
+    crate::horion_save::configure(app);
     crate::terrain_markers::configure(app);
     app.add_systems(
         Update,

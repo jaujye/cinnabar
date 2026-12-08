@@ -39,6 +39,11 @@ fn root() -> Option<PathBuf> {
     ROOT.read().ok()?.clone()?.canonicalize().ok()
 }
 
+/// The schematic folder of the most recently loaded mod, for the client to save into.
+pub fn folder() -> Option<PathBuf> {
+    root()
+}
+
 /// The bytes for an asset path under [`PREFIX`], or `None` for other paths and failures.
 pub(crate) fn read(path: &str) -> Option<Vec<u8>> {
     let relative = path.strip_prefix(PREFIX)?;
