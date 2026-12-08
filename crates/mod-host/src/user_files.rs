@@ -51,18 +51,46 @@ pub(crate) fn read(path: &str) -> Option<Vec<u8>> {
     if relative.is_empty() {
         return Some(list(&root).into_bytes());
     }
+    if let Some(folder) = relative.strip_suffix('/') {
+        return list_inside(&root, folder).map(String::into_bytes);
+    }
     let directory = crate::local_files::Directory::open(&root).ok()?;
     directory.read(Path::new(relative), MAX_FILE_BYTES).ok()
 }
 
-/// Regular file names directly inside the folder, sorted, newline separated.
+/// Lists a sub-folder named by plain `/`-separated components, staying inside `root`.
+fn list_inside(root: &Path, folder: &str) -> Option<String> {
+    let mut dir = root.to_path_buf();
+    for part in folder.split('/') {
+        let plain = !part.is_empty() && part != "." && part != ".." && !part.contains(['\\', ':']);
+        if !plain {
+            return None;
+        }
+        dir.push(part);
+    }
+    // Refuse links that lead out of the folder.
+    let real = dir.canonicalize().ok()?;
+    (real.starts_with(root) && real.is_dir()).then(|| list(&real))
+}
+
+/// Entries directly inside the folder, sorted, newline separated: files by name, sub-folders
+/// with a trailing `/`. Links are left out.
 fn list(root: &Path) -> String {
     let mut names: Vec<String> = std::fs::read_dir(root)
         .into_iter()
         .flatten()
         .flatten()
-        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
-        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter_map(|entry| {
+            let kind = entry.file_type().ok()?;
+            let name = entry.file_name().into_string().ok()?;
+            if kind.is_file() {
+                Some(name)
+            } else if kind.is_dir() {
+                Some(format!("{name}/"))
+            } else {
+                None
+            }
+        })
         .collect();
     names.sort();
     names.join("\n")
@@ -82,7 +110,14 @@ mod tests {
         std::fs::write(base.join(FOLDER).join("a.mcstructure"), b"one").unwrap();
         std::fs::write(base.join("secret.txt"), b"no").unwrap();
 
-        assert_eq!(read("schematics/").unwrap(), b"a.mcstructure\nb.mcstructure");
+        std::fs::create_dir_all(base.join(FOLDER).join("sub")).unwrap();
+        std::fs::write(base.join(FOLDER).join("sub").join("c.litematic"), b"three").unwrap();
+
+        assert_eq!(read("schematics/").unwrap(), b"a.mcstructure\nb.mcstructure\nsub/");
+        assert_eq!(read("schematics/sub/").unwrap(), b"c.litematic");
+        assert_eq!(read("schematics/sub/c.litematic").unwrap(), b"three");
+        assert!(read("schematics/../").is_none());
+        assert!(read("schematics/sub/../../").is_none());
         assert_eq!(read("schematics/a.mcstructure").unwrap(), b"one");
         assert!(read("schematics/../secret.txt").is_none());
         assert!(read("schematics/missing").is_none());
