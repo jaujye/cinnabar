@@ -85,6 +85,7 @@ fn a_replayed_correction_retires_the_retained_pick() {
             endpoint: [0.0; 3],
             ordinary: Some(gameplay::block_use::PickResult::Miss),
             liquid: Some(gameplay::block_use::PickResult::Miss),
+            forced: false,
         },
     );
     assert!(runtime.pick(&ticker).is_some());
@@ -107,6 +108,7 @@ fn frame_picks_are_consumed_once_in_arrival_order() {
         endpoint: [0.0; 3],
         ordinary: Some(gameplay::block_use::PickResult::Miss),
         liquid: Some(gameplay::block_use::PickResult::Miss),
+        forced: false,
     };
     for x in [0.5, 0.6, 0.7] {
         runtime.retain_pick(
@@ -133,6 +135,7 @@ fn unavailable_frames_preserve_pending_picks_and_tick_retirement_preserves_only_
         endpoint: [0.0; 3],
         ordinary: Some(gameplay::block_use::PickResult::Miss),
         liquid: Some(gameplay::block_use::PickResult::Miss),
+        forced: false,
     };
     runtime.retain_pick(
         &frame_origin(Vec3::from_array(START)),

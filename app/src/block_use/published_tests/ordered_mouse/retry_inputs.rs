@@ -303,6 +303,7 @@ fn ordered_mouse_missing_pick_does_not_postpone_the_use_edge() {
                     endpoint: [0.0; 3],
                     ordinary: Some(gameplay::block_use::PickResult::Miss),
                     liquid: Some(gameplay::block_use::PickResult::Miss),
+                    forced: false,
                 },
             );
         tap(app.world_mut(), MouseButton::Right);

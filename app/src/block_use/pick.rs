@@ -22,6 +22,27 @@ fn block_pick(hit: &sim::BlockHit, indirect: bool) -> BlockPick {
     }
 }
 
+/// A direct hit on the centre of `face` of the block at `position`, as a mod asked for.
+fn forced_pick(position: [i32; 3], face: u8) -> BlockPick {
+    let mut point = position.map(|axis| axis as f32 + 0.5);
+    let (axis, sign) = match face {
+        0 => (1, -1.0),
+        1 => (1, 1.0),
+        2 => (2, -1.0),
+        3 => (2, 1.0),
+        4 => (0, -1.0),
+        _ => (0, 1.0),
+    };
+    point[axis] += 0.5 * sign;
+    BlockPick {
+        position,
+        face,
+        point,
+        indirect: false,
+        overlay: None,
+    }
+}
+
 /// Widens the already rounded frame coordinates for the collision query boundary.
 fn vector(value: [f32; 3]) -> sim::Vec3 {
     sim::Vec3::new(
@@ -37,6 +58,7 @@ pub(crate) fn retain_block_use_pick(
     player: Res<client_state::PlayerRuntime>,
     movement: Res<MovementTicker>,
     mut runtime: ResMut<BlockUseRuntime>,
+    bridge: Option<Res<crate::horion_bridge::HorionBridge>>,
 ) {
     let Some(ray) = context.origin.outbound_ray() else {
         runtime.clear_picks();
@@ -131,7 +153,12 @@ pub(crate) fn retain_block_use_pick(
             PickResult::Block(block_pick(&hit, true)).trimmed(state.position, reach)
         }))
     };
-    let (ordinary, liquid) = (capture(false), capture(true));
+    let (mut ordinary, mut liquid) = (capture(false), capture(true));
+    let forced = bridge.as_ref().and_then(|bridge| bridge.use_target);
+    if let Some((position, face)) = forced {
+        let target = PickResult::Block(forced_pick(position, face)).trimmed(state.position, reach);
+        (ordinary, liquid) = (Some(target), Some(target));
+    }
     if ordinary.is_some() || liquid.is_some() {
         runtime.retain_pick(
             &context.origin,
@@ -140,6 +167,7 @@ pub(crate) fn retain_block_use_pick(
                 endpoint,
                 ordinary,
                 liquid,
+                forced: forced.is_some(),
             },
         );
     } else {
@@ -164,6 +192,9 @@ pub(super) fn refresh(
     let Some(original) = original else {
         return Ok(None);
     };
+    if pick.hits.forced {
+        return Ok(Some(original.trimmed(state.position, reach)));
+    }
     let origin = vector(pick.origin.to_array());
     let mut endpoint = original
         .point()

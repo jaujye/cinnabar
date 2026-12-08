@@ -54,6 +54,9 @@ pub struct FrameHits {
     pub endpoint: [f32; 3],
     pub ordinary: Option<gameplay::block_use::PickResult>,
     pub liquid: Option<gameplay::block_use::PickResult>,
+    /// A mod-chosen block face replaced the crosshair hits; held repeats keep it as is
+    /// instead of re-clipping it against the ray.
+    pub forced: bool,
 }
 
 impl BlockUseRuntime {
