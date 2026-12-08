@@ -105,11 +105,15 @@ pub(crate) fn prepare(
                         mode,
                         |name, states| {
                             let states = serde_json::from_str(states).ok()?;
-                            registries.block_state_runtime_id(
-                                mode,
-                                assets::facts::BlockStateIdentity::Named(name),
-                                &states,
-                            )
+                            registries
+                                .block_state_runtime_id(
+                                    mode,
+                                    assets::facts::BlockStateIdentity::Named(name),
+                                    &states,
+                                )
+                                .or_else(|| {
+                                    registries.block_state_runtime_id_matching(mode, name, &states)
+                                })
                         },
                         settings,
                     )

@@ -68,6 +68,40 @@ fn compiled_identity_and_named_admission_resolve_the_same_palette_states() {
     }
 }
 
+#[test]
+fn partial_named_states_resolve_to_an_agreeing_permutation() {
+    let mode = NetworkIdMode::Sequential;
+    let (records, registries) = fixtures();
+    let stairs = records
+        .iter()
+        .find(|r| r.name.as_ref() == "minecraft:oak_stairs" && r.canonical_state.contains("weirdo"))
+        .expect("oak stairs in the pinned palette");
+    let full: serde_json::Map<String, serde_json::Value> =
+        serde_json::from_str(&stairs.canonical_state).unwrap();
+    // One known key plus one the block does not have.
+    let (key, value) = full.iter().find(|(k, _)| *k == "weirdo_direction").unwrap();
+    let mut partial = serde_json::Map::new();
+    partial.insert(key.clone(), value.clone());
+    partial.insert("no_such_state".into(), serde_json::json!({"type":"int","value":1}));
+    let found = registries
+        .block_state_runtime_id_matching(mode, "minecraft:oak_stairs", &partial)
+        .expect("partial state resolves");
+    let found = records.iter().find(|r| id(r, mode) == found).unwrap();
+    let found: serde_json::Map<String, serde_json::Value> =
+        serde_json::from_str(&found.canonical_state).unwrap();
+    assert_eq!(found.get(key), Some(value));
+    // An exact description still resolves to itself, and unknown blocks to nothing.
+    assert_eq!(
+        registries.block_state_runtime_id_matching(mode, "minecraft:oak_stairs", &full),
+        Some(id(stairs, mode))
+    );
+    assert!(
+        registries
+            .block_state_runtime_id_matching(mode, "minecraft:no_such_block", &partial)
+            .is_none()
+    );
+}
+
 /// Selects one real state by its observable values rather than palette ordering.
 fn record(name: &str, values: &[(&str, serde_json::Value)]) -> &'static RegistryRecord {
     fixtures()

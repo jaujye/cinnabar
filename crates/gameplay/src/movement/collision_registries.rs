@@ -581,6 +581,36 @@ impl PhysicsCollisionRegistries {
         })
     }
 
+    /// The first permutation of the block named `name` that agrees with every given state the
+    /// block has. Keys the block lacks are ignored and unset keys keep the lowest permutation,
+    /// so a converted or older description still finds its closest current state.
+    pub fn block_state_runtime_id_matching(
+        &self,
+        mode: assets::NetworkIdMode,
+        name: &str,
+        states: &serde_json::Map<String, serde_json::Value>,
+    ) -> Option<u32> {
+        let identity = self.named_block_identities.get(name)?;
+        let permutations = self.state_ids.get(identity)?;
+        let agrees = |key: &str| {
+            let Ok(serde_json::Value::Object(candidate)) = serde_json::from_str(key) else {
+                return false;
+            };
+            states
+                .iter()
+                .all(|(k, v)| candidate.get(k).is_none_or(|have| have == v))
+        };
+        let &(sequential, hashed) = permutations
+            .iter()
+            .filter(|(key, _)| agrees(key))
+            .map(|(_, ids)| ids)
+            .min_by_key(|(sequential, _)| *sequential)?;
+        Some(match mode {
+            assets::NetworkIdMode::Sequential => sequential,
+            assets::NetworkIdMode::Hashed => hashed,
+        })
+    }
+
     /// The default state of the vanilla or session block named `name`. A block's default
     /// is its first palette permutation.
     pub fn block_default_runtime_id(&self, mode: assets::NetworkIdMode, name: &str) -> Option<u32> {
